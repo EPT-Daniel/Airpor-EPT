@@ -1,9 +1,9 @@
-# Guia dos alunos — consumir a API
+# Guia de integração das aplicações
 
 O servidor disponibiliza dados e regras comuns. Cada par desenvolve a sua própria
 aplicação C#. Não estão incluídos mapas interativos, pesquisa de itinerários,
 otimização de portas, priorização de filas, estatística, QR Codes ou algoritmos
-dos trabalhos. O docente fornece URL HTTPS e contas individuais do departamento.
+dos trabalhos. O administrador fornece o endereço do servidor e as contas do departamento.
 
 ## REST com HttpClient e JSON
 
@@ -30,7 +30,7 @@ foreach (var flight in page.GetProperty("items").EnumerateArray())
 Percorra páginas até atingir total; não assumir que a primeira contém todos os
 dados. DTOs tipados podem substituir JsonElement. Datas UTC devem ser convertidas
 para hora local apenas na apresentação; enviar UTC com Z. Preços são cêntimos.
-Os UUIDs vêm dos endpoints/seed e mudam quando o docente repõe a simulação.
+Os UUIDs vêm dos endpoints/seed e mudam quando o ambiente de dados é reposto.
 
 ## Escritas, concorrência e recuperação
 
@@ -83,5 +83,5 @@ em intervalos razoáveis. Eventos RFID incluem duplicados/atrasos intencionais;
 os alunos interpretam esses dados nas suas aplicações.
 
 Consulte [API_REFERENCE](API_REFERENCE.md), [BUSINESS_RULES](BUSINESS_RULES.md) e
-[IOT_PROTOCOL](IOT_PROTOCOL.md). Use `requests/airport.http` como roteiro de testes,
+[IOT_PROTOCOL](IOT_PROTOCOL.md). Use [os exemplos HTTP](../requests/airport.http) como roteiro de testes,
 sem guardar tokens ou passwords reais no repositório.

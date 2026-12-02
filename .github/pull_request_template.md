@@ -22,5 +22,5 @@ esperados. Incluir testes relevantes e os casos de erro verificados.
 
 ## Limitações relevantes
 
-Indicar apenas problemas que afetem a avaliação desta entrega ou uma dependência
+Indicar apenas problemas que afetem a aceitação desta entrega ou uma dependência
 de outro ticket.

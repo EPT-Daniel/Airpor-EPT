@@ -55,8 +55,6 @@ Exemplo de criação de passageiro:
 | Método e caminho (depois de /api/v1) | Corpo ou parâmetros |
 |---|---|
 | GET /auth/roles | Perfis disponíveis |
-| GET/POST /auth/users | Administrator; criação username/password/role |
-| PUT /auth/users/{id} | role, enabled, version, password opcional |
 | PUT /flights/{id}/assignment | aircraftId, gateId (ambos anuláveis), version |
 | POST /flights/{id}/transition | status, reason, delayMinutes, version |
 | GET /flights/{id}/details | Voo, histórico e tarifas |
@@ -82,13 +80,10 @@ Reserva, check-in e embarque exigem header `Idempotency-Key`. Exemplo de reserva
 {"passengerId":"UUID","segments":[{"flightId":"UUID","seatId":"UUID"}],"expectedTotalCents":6500,"hold":true,"services":[]}
 ```
 
-## IoT e administração
+## IoT
 
-Os dez endpoints mínimos e os adicionais de provisionamento estão descritos em
-[IOT_PROTOCOL](IOT_PROTOCOL.md). Administração JWT em `/admin/dashboard`,
-`POST /admin/scenarios/{id}/activate`, `POST /admin/simulation/control?paused=true&seed=42`,
-`POST /admin/reset`, `GET /admin/export`, `POST /admin/backup`.
-Painel do browser é `/admin`, com cookie separado e antiforgery.
+Os contratos de mensagens e de consulta de sensores estão descritos em
+[IOT_PROTOCOL](IOT_PROTOCOL.md).
 
 ## Erros
 

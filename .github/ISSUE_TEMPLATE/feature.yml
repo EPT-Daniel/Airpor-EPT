@@ -1,4 +1,4 @@
-name: Trabalho de uma equipa de alunos
+name: Funcionalidade de um departamento
 description: Definir uma entrega demonstrável da aplicação de um departamento.
 title: "[EQUIPA] Resultado a implementar"
 body:
@@ -27,7 +27,7 @@ body:
     id: outcome
     attributes:
       label: Resultado esperado
-      description: Descrever o comportamento observável da aplicação, sem fornecer a solução do algoritmo.
+      description: Descrever o comportamento observável da aplicação, incluindo os casos de erro relevantes.
     validations:
       required: true
   - type: textarea
