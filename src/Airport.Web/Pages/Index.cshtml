@@ -1,0 +1,21 @@
+@page
+@{
+    ViewData["Title"] = "Início";
+}
+<div class="page-header mb-4">
+    <h1 class="page-title">Início</h1>
+    <p class="text-secondary mt-2">Selecione a área em que pretende trabalhar.</p>
+</div>
+<div class="row row-cards">
+    @foreach (var module in AppModules.All)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <a class="card card-link" asp-page="@module.Page">
+                <div class="card-body d-flex align-items-center gap-3 py-4">
+                    <span class="text-primary"><partial name="_ModuleIcon" model="module.Icon" /></span>
+                    <span class="h3 mb-0">@module.Title</span><span class="ms-auto text-secondary" aria-hidden="true">›</span>
+                </div>
+            </a>
+        </div>
+    }
+</div>
