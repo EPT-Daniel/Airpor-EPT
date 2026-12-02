@@ -1,0 +1,61 @@
+name: Trabalho de uma equipa de alunos
+description: Definir uma entrega demonstrável da aplicação de um departamento.
+title: "[EQUIPA] Resultado a implementar"
+body:
+  - type: dropdown
+    id: team
+    attributes:
+      label: Equipa responsável
+      options:
+        - Operações aeroportuárias
+        - Gestão de passageiros
+        - Reservas e bilhética
+        - Gestão de bagagens
+        - Frota e manutenção
+        - Check-in e embarque
+        - Integração entre equipas
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: Necessidade do utilizador
+      description: Identificar o utilizador e a decisão ou operação que precisa de realizar.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Resultado esperado
+      description: Descrever o comportamento observável da aplicação, sem fornecer a solução do algoritmo.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Âmbito e contratos
+      description: Indicar funcionalidades, dados da API, permissões e limites relevantes.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceitação
+      description: Usar uma lista de condições verificáveis, incluindo os casos limite relevantes.
+      placeholder: "- [ ] Dado um conjunto de entradas identificadas, a aplicação apresenta o resultado esperado."
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependências e dados de teste
+      description: Ligar issues relacionadas e indicar quem prepara os dados ou operações de outros departamentos.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidências previstas
+      description: Indicar como demonstrar o resultado, os testes relevantes e a revisão pelo colega.
+    validations:
+      required: true
