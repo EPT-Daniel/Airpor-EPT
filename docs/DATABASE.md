@@ -36,8 +36,7 @@ dotnet ef migrations has-pending-model-changes --project src/Airport.Infrastruct
 dotnet ef migrations add NomeDaAlteracao --project src/Airport.Infrastructure
 ```
 
-O diagrama inclui todas as entidades e FKs declaradas. Gerar novamente com
-`python3 scripts/generate-database-doc.py` após alterações ao modelo.
+
 
 ```mermaid
 erDiagram
