@@ -4,8 +4,8 @@ Descrever o problema concreto e o comportamento da aplicação após esta altera
 
 ## Ticket relacionado
 
-Ligação à issue e identificador do backlog, quando aplicável. Se estiver noutro
-repositório, incluir a ligação completa e indicar onde será registada a aceitação.
+Ligação à issue e identificador do backlog. O código e as issues pertencem ao
+mesmo repositório; o pull request tem como destino `develop`.
 
 ## Como verificar
 
@@ -19,6 +19,9 @@ esperados. Incluir testes relevantes e os casos de erro verificados.
 - [ ] A operação confirmada foi verificada por nova consulta à API.
 - [ ] Não foram incluídas credenciais, tokens ou endereços internos reais.
 - [ ] O colega revisor foi indicado e a branch de destino respeita as regras do projeto.
+- [ ] A aplicação comum compila e o módulo funciona através da navegação da janela principal.
+- [ ] A entrega reutiliza o login, a sessão, o cliente HTTP e os componentes visuais comuns.
+- [ ] Os módulos já integrados continuam a funcionar; alterações à base comum foram coordenadas.
 
 ## Limitações relevantes
 

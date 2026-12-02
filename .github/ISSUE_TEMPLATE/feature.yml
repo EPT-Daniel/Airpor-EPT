@@ -38,6 +38,13 @@ body:
     validations:
       required: true
   - type: textarea
+    id: shared_application
+    attributes:
+      label: Integração na aplicação comum
+      description: Indicar onde o módulo abre na navegação comum e quais os componentes visuais, sessão e serviços partilhados que reutiliza. A entrega pertence à mesma aplicação C# e ao mesmo repositório.
+    validations:
+      required: true
+  - type: textarea
     id: acceptance
     attributes:
       label: Critérios de aceitação

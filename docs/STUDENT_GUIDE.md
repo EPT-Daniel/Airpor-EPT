@@ -1,7 +1,11 @@
-# Guia de integração das aplicações
+# Guia de integração da aplicação única
 
-O servidor disponibiliza dados e regras comuns. Cada par desenvolve a sua própria
-aplicação C#. Não estão incluídos mapas interativos, pesquisa de itinerários,
+O servidor disponibiliza dados e regras comuns. Todos os pares desenvolvem uma
+única aplicação C#, com uma interface comum e um módulo por departamento.
+O login, a sessão, o cliente HTTP, a navegação e os componentes visuais são
+partilhados; cada par integra os seus ecrãs nessa base. A BASE-01 coordena a
+criação da base antes do desenvolvimento dos módulos. Cada entrega compila e
+é demonstrada dentro da aplicação comum. Não estão incluídos mapas interativos, pesquisa de itinerários,
 otimização de portas, priorização de filas, estatística, QR Codes ou algoritmos
 dos trabalhos. O administrador fornece o endereço do servidor e as contas do departamento.
 
@@ -62,7 +66,8 @@ autentique novamente. Para 429, reduza ritmo; 503 pode ser temporário/cenário.
 ## SignalR opcional
 
 Adicionar pacote Microsoft.AspNetCore.SignalR.Client compatível com .NET 10 à
-aplicação do grupo. Exemplo de subscrição sem algoritmos do trabalho:
+aplicação comum, uma única vez. Os módulos usam a mesma ligação e sessão.
+Exemplo de subscrição sem algoritmos do trabalho:
 
 ```csharp
 using Microsoft.AspNetCore.SignalR.Client;
@@ -80,7 +85,7 @@ Atualize accessToken quando renovar autenticação. Perfil determina os eventos;
 não é possível subscrever arbitrariamente outro departamento. Após reconexão,
 consulte REST para sincronizar. Também pode usar apenas REST com polling paginado
 em intervalos razoáveis. Eventos RFID incluem duplicados/atrasos intencionais;
-os alunos interpretam esses dados nas suas aplicações.
+os alunos interpretam esses dados nos seus módulos.
 
 Consulte [API_REFERENCE](API_REFERENCE.md), [BUSINESS_RULES](BUSINESS_RULES.md) e
 [IOT_PROTOCOL](IOT_PROTOCOL.md). Use [os exemplos HTTP](../requests/airport.http) como roteiro de testes,
