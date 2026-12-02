@@ -2,13 +2,28 @@
 
 O servidor disponibiliza dados e regras comuns. Todos os pares desenvolvem uma
 única aplicação web .NET 10 com Tabler, uma interface comum e um módulo por departamento.
-O login, a sessão, o cliente HTTP, a navegação e os componentes visuais são
-partilhados; cada par integra os seus ecrãs nessa base. A BASE-01 está atribuída
+O login, o logout, a sessão e o layout Tabler são fornecidos como arranque mínimo;
+cada par desenvolve as chamadas à API, os serviços e os ecrãs do seu módulo.
+A BASE-01 está atribuída
 a EPT-Daniel, que disponibiliza a base e páginas vazias para os módulos. Cada par
 desenvolve as funcionalidades e os algoritmos do seu departamento. Cada entrega compila e
 é demonstrada dentro da aplicação comum. Não estão incluídos mapas interativos, pesquisa de itinerários,
 otimização de portas, priorização de filas, estatística, QR Codes ou algoritmos
 dos trabalhos. O administrador fornece o endereço do servidor e as contas do departamento.
+
+## Permissões da interface — trabalho das equipas
+
+A base fornece o login, o logout, a sessão, o perfil e o apoio HTTP mínimo à autenticação,
+mas mostra os seis acessos a páginas vazias sem filtragem por perfil. Cabe aos
+alunos implementar as permissões dos menus, ecrãs, botões e ações de cada módulo,
+com uma política de navegação comum acordada entre os seis pares.
+
+As regras devem refletir os contratos do servidor: ter permissão de consulta
+não implica ter permissão de escrita. Cada par demonstra uma operação permitida
+e uma ação indisponível para um perfil sem autorização, incluindo acesso direto
+ao ecrã. Tratar 401 como sessão inválida/expirada e 403 como permissão insuficiente.
+As verificações da API permanecem ativas; esconder um botão é apenas parte da
+interface e não substitui a autorização no servidor.
 
 ## REST com HttpClient e JSON
 
