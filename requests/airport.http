@@ -1,0 +1,100 @@
+@baseUrl = http://localhost:5080
+# Definir username/password/token/IDs no ambiente privado do cliente HTTP.
+
+### Saúde
+GET {{baseUrl}}/health
+
+### Login (valores fornecidos pelo docente)
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{"username":"{{username}}","password":"{{password}}"}
+
+### Catálogo e campos editáveis
+GET {{baseUrl}}/api/v1/resources
+Authorization: Bearer {{token}}
+
+### Voos paginados
+GET {{baseUrl}}/api/v1/flights?page=1&pageSize=20&sort=departureUtc&filter=status&value=Scheduled
+Authorization: Bearer {{token}}
+
+### Lugares
+GET {{baseUrl}}/api/v1/flights/{{flightId}}/seats
+Authorization: Bearer {{token}}
+
+### Atribuição (Operations)
+PUT {{baseUrl}}/api/v1/flights/{{flightId}}/assignment
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"aircraftId":"{{aircraftId}}","gateId":"{{gateId}}","version":{{version}}}
+
+### Reserva temporária (BookingManagement)
+POST {{baseUrl}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Idempotency-Key: {{operationId}}
+Content-Type: application/json
+
+{"passengerId":"{{passengerId}}","segments":[{"flightId":"{{flightId}}","seatId":"{{seatId}}"}],"expectedTotalCents":{{priceCents}},"hold":true}
+
+### Confirmar reserva
+POST {{baseUrl}}/api/v1/bookings/{{bookingId}}/confirm
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"version":{{version}}}
+
+### Check-in (Boarding)
+POST {{baseUrl}}/api/v1/boarding/check-in
+Authorization: Bearer {{token}}
+Idempotency-Key: {{checkInOperationId}}
+Content-Type: application/json
+
+{"segmentId":"{{segmentId}}","priorityGroup":0}
+
+### Embarque
+POST {{baseUrl}}/api/v1/boarding/board
+Authorization: Bearer {{token}}
+Idempotency-Key: {{boardOperationId}}
+Content-Type: application/json
+
+{"identifier":"{{boardingIdentifier}}","flightId":"{{flightId}}"}
+
+### Provisionar dispositivo (Administrator, chave devolvida uma vez)
+POST {{baseUrl}}/api/iot/devices
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"ESP32 de laboratório","intervalSeconds":10}
+
+### Telemetria: usar timestamp UTC atual e UUID por evento
+POST {{baseUrl}}/api/iot/telemetry
+X-API-Key: {{deviceKey}}
+Content-Type: application/json
+
+{"deviceId":"{{deviceId}}","eventId":"{{eventId}}","sequence":1,"sourceTimestamp":"{{utcNow}}","metrics":[{"sensorType":"temperature","value":23.4,"unit":"C"},{"sensorType":"humidity","value":45,"unit":"%"}]}
+
+### Heartbeat
+POST {{baseUrl}}/api/iot/heartbeat
+X-API-Key: {{deviceKey}}
+Content-Type: application/json
+
+{"deviceId":"{{deviceId}}","eventId":"{{heartbeatEventId}}","sequence":2,"sourceTimestamp":"{{utcNow}}"}
+
+### RFID (reenviar envelope igual preserva duplicado)
+POST {{baseUrl}}/api/iot/events
+X-API-Key: {{deviceKey}}
+Content-Type: application/json
+
+{"deviceId":"{{deviceId}}","eventId":"{{rfidEventId}}","sequence":3,"sourceTimestamp":"{{utcNow}}","kind":"RFID","payload":{"rfidTag":"{{rfidTag}}","locationId":"{{locationId}}"}}
+
+### Histórico e estado
+GET {{baseUrl}}/api/iot/devices/{{deviceId}}/readings?page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### Cenário de avaliação de 429, só Operations
+POST {{baseUrl}}/api/admin/scenarios/{{scenarioId}}/activate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"durationSeconds":60,"targetRole":"Operations","seed":42,"parameters":{"status":429}}
