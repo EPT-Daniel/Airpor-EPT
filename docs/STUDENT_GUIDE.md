@@ -1,10 +1,11 @@
 # Guia de integração da aplicação única
 
 O servidor disponibiliza dados e regras comuns. Todos os pares desenvolvem uma
-única aplicação C#, com uma interface comum e um módulo por departamento.
+única aplicação web .NET 10 com Tabler, uma interface comum e um módulo por departamento.
 O login, a sessão, o cliente HTTP, a navegação e os componentes visuais são
-partilhados; cada par integra os seus ecrãs nessa base. A BASE-01 coordena a
-criação da base antes do desenvolvimento dos módulos. Cada entrega compila e
+partilhados; cada par integra os seus ecrãs nessa base. A BASE-01 está atribuída
+a EPT-Daniel, que disponibiliza a base e páginas vazias para os módulos. Cada par
+desenvolve as funcionalidades e os algoritmos do seu departamento. Cada entrega compila e
 é demonstrada dentro da aplicação comum. Não estão incluídos mapas interativos, pesquisa de itinerários,
 otimização de portas, priorização de filas, estatística, QR Codes ou algoritmos
 dos trabalhos. O administrador fornece o endereço do servidor e as contas do departamento.

@@ -1,21 +1,23 @@
 # Airport-EPT
 
-Sistema integrado de gestão aeroportuária. O produto é uma única aplicação C#,
+Sistema integrado de gestão aeroportuária. O produto é uma única aplicação web .NET 10,
 com interface comum e seis módulos. Cada equipa de dois programadores desenvolve
 um módulo dentro da mesma aplicação e do mesmo repositório.
 
 ## Aplicação e interface comuns
 
-- Um projeto de arranque, uma janela principal e uma entrega executável comum.
+- Um projeto de arranque, uma página principal e uma entrega web comum.
 - Um login, uma sessão e um cliente HTTP partilhados para consumir a API existente.
 - Navegação comum para Operações, Passageiros, Reservas, Bagagens, Manutenção e Embarque, respeitando as permissões da conta.
-- A mesma tecnologia de UI, cores, fontes, espaçamentos e componentes de botões, tabelas, formulários e mensagens em todos os módulos.
-- Cada módulo funciona dentro da janela principal e reutiliza a base comum.
+- Tabler gratuito como base visual: as mesmas cores, fontes, espaçamentos e componentes de botões, tabelas, formulários e mensagens em todos os módulos.
+- Cada módulo funciona na área de conteúdo da aplicação e reutiliza a base comum.
 - Cada entrega inclui compilação conjunta e demonstração do módulo através da navegação comum.
 
 A [BASE-01](https://github.com/EPT-Daniel/Airpor-EPT/issues/1) define a criação
-da base comum. G1 coordena esse trabalho com um representante de cada par;
-os seis grupos mantêm a responsabilidade pelo seu módulo. As branches partem
+da base comum e está atribuída a **EPT-Daniel**, que entrega o layout Tabler,
+a navegação, o login, a sessão, o cliente HTTP e páginas vazias para os seis módulos.
+Cada par desenvolve os ecrãs operacionais, as consultas, as escritas e os
+algoritmos do seu departamento. As branches partem
 de `develop` e os pull requests regressam a `develop`.
 
 ## Componentes
