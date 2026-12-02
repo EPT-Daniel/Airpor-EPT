@@ -4,7 +4,7 @@
 ### Saúde
 GET {{baseUrl}}/health
 
-### Login (valores fornecidos pelo docente)
+### Login (credenciais do departamento)
 POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
@@ -60,13 +60,6 @@ Content-Type: application/json
 
 {"identifier":"{{boardingIdentifier}}","flightId":"{{flightId}}"}
 
-### Provisionar dispositivo (Administrator, chave devolvida uma vez)
-POST {{baseUrl}}/api/iot/devices
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{"name":"ESP32 de laboratório","intervalSeconds":10}
-
 ### Telemetria: usar timestamp UTC atual e UUID por evento
 POST {{baseUrl}}/api/iot/telemetry
 X-API-Key: {{deviceKey}}
@@ -91,10 +84,3 @@ Content-Type: application/json
 ### Histórico e estado
 GET {{baseUrl}}/api/iot/devices/{{deviceId}}/readings?page=1&pageSize=50
 Authorization: Bearer {{token}}
-
-### Cenário de avaliação de 429, só Operations
-POST {{baseUrl}}/api/admin/scenarios/{{scenarioId}}/activate
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{"durationSeconds":60,"targetRole":"Operations","seed":42,"parameters":{"status":429}}

@@ -2,7 +2,7 @@
 
 - Todas as datas dos pedidos operacionais devem usar UTC (`Z`). Dinheiro é
   inteiro em cêntimos, peso operacional em gramas. Limites de sensores são
-  educativos, não certificação de equipamento aeronáutico.
+  definidos pelo ambiente de simulação.
 - Escritas pertencem ao departamento dono; Administrator pode operar todos.
   Consultas operacionais são partilhadas; utilizadores, auditoria e cenários são
   exclusivos do administrador. Notificações pessoais filtram pelo utilizador.
@@ -17,8 +17,8 @@
   Aeronave deve pertencer à companhia e estar disponível, sem avaria ou
   manutenção pendente; não pode ter intervalos de voo sobrepostos.
 - Atrasar desloca partida/chegada e valida conflitos; se necessário, o aluno
-  liberta/reorganiza atribuições. Os cenários também validam compatibilidade
-  antes de deslocar horários; os alunos propõem as reorganizações necessárias.
+  liberta/reorganiza atribuições. Alterações de horários também podem exigir
+  reorganização das atribuições pela aplicação do departamento.
 - Reservas de 1–8 segmentos, sem voo repetido; ligação exige mesmo aeroporto e
   pelo menos 30 minutos. Sem pesquisa automática de itinerários. Passageiro não
   pode reservar duas vezes o mesmo voo. Lugar deve existir no modelo atribuído.
@@ -42,6 +42,3 @@
   receção é CreatedAt; origem é SourceTimestamp. Latest ordena pela origem.
 - Uma chave de dispositivo só autentica esse dispositivo. Chaves guardadas em
   hash; criação/rotação devolvem o segredo uma única vez. Desativação impede envio.
-- Reset é transacional e conserva utilizadores e auditoria. Seed é idempotente,
-  configurável e relativo à data UTC atual (voos do dia seguinte). A repetição
-  dos valores pseudoaleatórios usa seed; UUIDs e relógio não são determinísticos.

@@ -1,9 +1,7 @@
 # Airport-EPT
 
-Sistema integrado de gestão aeroportuária.
-
-Projeto pedagógico do 3.º ano do curso de Programação
-da Escola Profissional de Trancoso.
+Sistema integrado de gestão aeroportuária. Cada equipa desenvolve a aplicação
+do seu departamento e integra-a com a API comum.
 
 ## Componentes
 
@@ -11,14 +9,18 @@ da Escola Profissional de Trancoso.
 - SQLite
 - Swagger / OpenAPI
 - Autenticação JWT
-- Simulador de sensores IoT e ESP32
-- Painel de administração
+- Dados de sensores IoT
 
-## Aula e trabalho das equipas
+## Trabalho das equipas
 
-- [Briefing da empresa](docs/teaching/BRIEFING_EMPRESA.md)
-- [Guião de aula de 50 minutos](docs/teaching/AULA_50_MINUTOS.md)
-- [HTML para o Canvas LMS](docs/teaching/BRIEFING_CANVAS.html)
-- [Backlog e ligações às 33 issues](docs/teaching/BACKLOG.md)
+- [Issues e critérios de aceitação](https://github.com/EPT-Daniel/Airpor-EPT/issues)
 - [Quadro Kanban](https://github.com/users/EPT-Daniel/projects/2/views/1)
-- [Guia dos alunos para consumir a API](docs/STUDENT_GUIDE.md)
+
+## Documentação de integração
+
+- [Guia de integração das aplicações](docs/STUDENT_GUIDE.md)
+- [Referência da API](docs/API_REFERENCE.md)
+- [Regras de negócio](docs/BUSINESS_RULES.md)
+- [Modelo de dados](docs/DATABASE.md)
+- [Protocolo IoT](docs/IOT_PROTOCOL.md)
+- [Exemplos de pedidos HTTP](requests/airport.http)
