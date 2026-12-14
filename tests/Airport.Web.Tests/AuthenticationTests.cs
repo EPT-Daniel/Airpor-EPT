@@ -30,7 +30,7 @@ public sealed class AuthenticationTests
     [InlineData("BaggageManagement")]
     [InlineData("Maintenance")]
     [InlineData("Boarding")]
-    public async Task Every_profile_can_open_the_six_empty_modules(string role)
+    public async Task Every_profile_can_open_the_six_modules(string role)
     {
         using var factory = new Application(role);
         using var client = factory.Client();
@@ -46,11 +46,14 @@ public sealed class AuthenticationTests
             using var page = await client.GetAsync(module.Route);
             Assert.Equal(HttpStatusCode.OK, page.StatusCode);
             var html = await page.Content.ReadAsStringAsync();
-            Assert.Contains("Por implementar.", html);
+            if (module.Route == "/maintenance")
+                Assert.Contains("Frota, avarias e intervenções", WebUtility.HtmlDecode(html));
+            else
+                Assert.Contains("Por implementar.", html);
             Assert.DoesNotContain(Token, html);
         }
         Assert.Equal(1, factory.LoginCalls);
-        Assert.Equal("/api/v1/auth/login", factory.LastRequestPath);
+        Assert.Equal("/api/v1/auth/login", factory.LastLoginPath);
     }
 
     [Fact]
@@ -142,7 +145,7 @@ public sealed class AuthenticationTests
     private sealed class Application(string role = "Operations", HttpStatusCode status = HttpStatusCode.OK, bool unavailable = false) : WebApplicationFactory<Program>
     {
         public int LoginCalls;
-        public string? LastRequestPath;
+        public string? LastLoginPath;
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -161,12 +164,21 @@ public sealed class AuthenticationTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            application.LoginCalls++;
-            application.LastRequestPath = request.RequestUri?.AbsolutePath;
             if (unavailable) throw new HttpRequestException("Unavailable test upstream.");
-            return Task.FromResult(new HttpResponseMessage(status)
+
+            if (request.RequestUri?.AbsolutePath == "/api/v1/auth/login")
             {
-                Content = JsonContent.Create(new { accessToken = Token, expiresAt = DateTimeOffset.UtcNow.AddMinutes(20), role, username = "test-user" })
+                application.LoginCalls++;
+                application.LastLoginPath = request.RequestUri.AbsolutePath;
+                return Task.FromResult(new HttpResponseMessage(status)
+                {
+                    Content = JsonContent.Create(new { accessToken = Token, expiresAt = DateTimeOffset.UtcNow.AddMinutes(20), role, username = "test-user" })
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { items = Array.Empty<object>(), total = 0, pageNumber = 1, pageSize = 200 })
             });
         }
     }
