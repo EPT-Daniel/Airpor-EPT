@@ -36,7 +36,10 @@ builder.Services.AddHttpClient("AirportApi", client =>
         ?? throw new InvalidOperationException("Configure AirportApi:BaseUrl."));
     client.Timeout = TimeSpan.FromSeconds(15);
 });
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ApiLoginService>();
+builder.Services.AddScoped<Airport.Web.Bookings.BookingApiClient>();
+builder.Services.AddScoped<Airport.Web.Bookings.FlightSearchService>();
 
 var app = builder.Build();
 if (!app.Environment.IsDevelopment())

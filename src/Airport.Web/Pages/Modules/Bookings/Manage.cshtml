@@ -1,0 +1,390 @@
+@page "/bookings/manage"
+@using Airport.Web.Bookings
+@model Airport.Web.Pages.Modules.Bookings.ManageModel
+@{
+    ViewData["Title"] = "Reservas · Gestão e Lista de Espera";
+    ViewData["BookingsTab"] = "manage";
+    var totalPages = Model.Bookings is { PageSize: > 0 } b
+        ? Math.Max(1, (int)Math.Ceiling((double)b.Total / b.PageSize))
+        : 1;
+}
+
+<div class="page-header mb-3">
+    <h1 class="page-title">Reservas e bilhética</h1>
+    <p class="text-secondary mt-1 mb-0">Confirmar, cancelar e acompanhar reservas, bilhetes e listas de espera (RES-05).</p>
+</div>
+
+<partial name="_BookingsNav" />
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+    <div class="alert alert-success" role="alert">@Model.SuccessMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+
+<div class="row row-cards mb-4">
+    <div class="col-12 col-xl-7">
+        <div class="card">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h2 class="card-title mb-0">Reservas registadas</h2>
+                <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+                    <select class="form-select form-select-sm w-auto" name="StatusFilter" aria-label="Filtrar por estado">
+                        <option value="">Todos os estados</option>
+                        <option value="Held" selected="@(Model.StatusFilter == "Held")">Temporárias (Held)</option>
+                        <option value="Confirmed" selected="@(Model.StatusFilter == "Confirmed")">Confirmadas</option>
+                        <option value="Cancelled" selected="@(Model.StatusFilter == "Cancelled")">Canceladas</option>
+                        <option value="Expired" selected="@(Model.StatusFilter == "Expired")">Expiradas</option>
+                    </select>
+                    <input class="form-control form-control-sm w-auto" type="text" name="LookupBookingId"
+                           placeholder="ID da reserva (UUID)" value="@Model.LookupBookingId" />
+                    <button class="btn btn-sm btn-primary" type="submit">Filtrar</button>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th>Passageiro</th>
+                            <th>Estado</th>
+                            <th>Total</th>
+                            <th>Versão</th>
+                            <th class="text-end">Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Bookings is null || Model.Bookings.Items.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="5" class="text-secondary text-center py-4">
+                                    Sem reservas para os critérios selecionados.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model.Bookings.Items)
+                            {
+                                var isSelected = Model.SelectedBookingId == item.Id;
+                                <tr class="@(isSelected ? "table-active" : "")">
+                                    <td>
+                                        <div class="fw-medium">@Model.FormatPassengerLabel(item.PassengerId)</div>
+                                        <div class="text-secondary small">ID: @item.Id</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge @BookingPermissions.BookingStatusBadgeClass(item.Status)">
+                                            @BookingPermissions.TranslateBookingStatus(item.Status)
+                                        </span>
+                                        @if (item.ExpiresAt.HasValue)
+                                        {
+                                            <div class="text-secondary small">
+                                                Expira: @BookingPermissions.FormatLocalAndUtc(item.ExpiresAt.Value)
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>@BookingPermissions.FormatEuroShort(item.TotalCents)</td>
+                                    <td>v@item.Version</td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           asp-page="/Modules/Bookings/Manage"
+                                           asp-route-SelectedBookingId="@item.Id"
+                                           asp-route-StatusFilter="@Model.StatusFilter"
+                                           asp-route-BookingsPage="@Model.BookingsPage">
+                                            Consultar
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.Bookings is { Total: > 0 })
+            {
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <span class="text-secondary small">
+                        Página @Model.Bookings.PageNumber de @totalPages (@Model.Bookings.Total reservas)
+                    </span>
+                    <div class="btn-list">
+                        @if (Model.Bookings.PageNumber > 1)
+                        {
+                            <a class="btn btn-sm btn-outline-secondary"
+                               asp-page="/Modules/Bookings/Manage"
+                               asp-route-BookingsPage="@(Model.Bookings.PageNumber - 1)"
+                               asp-route-StatusFilter="@Model.StatusFilter">Anterior</a>
+                        }
+                        @if (Model.Bookings.PageNumber < totalPages)
+                        {
+                            <a class="btn btn-sm btn-outline-secondary"
+                               asp-page="/Modules/Bookings/Manage"
+                               asp-route-BookingsPage="@(Model.Bookings.PageNumber + 1)"
+                               asp-route-StatusFilter="@Model.StatusFilter">Seguinte</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title mb-0">Detalhes e ciclo da reserva</h2>
+            </div>
+            <div class="card-body">
+                @if (Model.SelectedDetails is null)
+                {
+                    <div class="text-secondary">
+                        Selecione uma reserva na lista ou pesquise pelo ID (UUID) para consultar segmentos, bilhetes, lugares e executar confirmação ou cancelamento.
+                    </div>
+                }
+                else
+                {
+                    var d = Model.SelectedDetails;
+                    var booking = d.Booking;
+                    var isExpiredHold = string.Equals(booking.Status, "Held", StringComparison.OrdinalIgnoreCase)
+                        && booking.ExpiresAt.HasValue
+                        && booking.ExpiresAt.Value <= DateTimeOffset.UtcNow;
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge @BookingPermissions.BookingStatusBadgeClass(booking.Status)">
+                                @BookingPermissions.TranslateBookingStatus(booking.Status)
+                            </span>
+                            <span class="text-secondary small">Versão atual: v@booking.Version</span>
+                        </div>
+                        <div class="mt-2">
+                            <div><strong>Passageiro:</strong> @(Model.SelectedBookingPassenger is not null ? $"{Model.SelectedBookingPassenger.Name} ({Model.SelectedBookingPassenger.DocumentNumber})" : booking.PassengerId.ToString())</div>
+                            <div><strong>Total:</strong> @BookingPermissions.FormatCents(booking.TotalCents)</div>
+                            <div class="small text-secondary"><strong>Criada em:</strong> @BookingPermissions.FormatLocalAndUtc(booking.CreatedAt)</div>
+                            @if (booking.ExpiresAt.HasValue)
+                            {
+                                <div class="small @(isExpiredHold ? "text-danger fw-bold" : "text-secondary")">
+                                    <strong>Expiração do hold:</strong> @BookingPermissions.FormatLocalAndUtc(booking.ExpiresAt.Value)
+                                    @(isExpiredHold ? " (Prazo ultrapassado — sujeito a rejeição pelo servidor)" : "")
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (Model.CanManageBookings)
+                    {
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @if (string.Equals(booking.Status, "Held", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <form method="post" asp-page-handler="Confirm">
+                                    <input type="hidden" name="bookingId" value="@booking.Id" />
+                                    <input type="hidden" name="version" value="@booking.Version" />
+                                    <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                                    <input type="hidden" name="BookingsPage" value="@Model.BookingsPage" />
+                                    <button class="btn btn-success" type="submit">Confirmar compra</button>
+                                </form>
+                            }
+
+                            @if (string.Equals(booking.Status, "Held", StringComparison.OrdinalIgnoreCase)
+                                 || string.Equals(booking.Status, "Confirmed", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <form method="post" asp-page-handler="Cancel">
+                                    <input type="hidden" name="bookingId" value="@booking.Id" />
+                                    <input type="hidden" name="version" value="@booking.Version" />
+                                    <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                                    <input type="hidden" name="BookingsPage" value="@Model.BookingsPage" />
+                                    <button class="btn btn-outline-danger" type="submit">Cancelar reserva</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning py-2 small" role="alert">
+                            Perfil apenas de consulta: confirmar ou cancelar reservas requer o perfil <strong>BookingManagement</strong>.
+                        </div>
+                    }
+
+                    <h3 class="h4 mt-3">Segmentos (@d.Segments.Count)</h3>
+                    <ul class="list-group list-group-flush mb-3">
+                        @foreach (var seg in d.Segments.OrderBy(s => s.Position))
+                        {
+                            <li class="list-group-item px-0">
+                                <div class="d-flex justify-content-between">
+                                    <span><strong>#@seg.Position</strong> · @Model.FormatFlightLabel(seg.FlightId)</span>
+                                    <span>@BookingPermissions.FormatEuroShort(seg.FareCents)</span>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+
+                    <h3 class="h4">Bilhetes emitidos (@d.Tickets.Count)</h3>
+                    @if (d.Tickets.Count == 0)
+                    {
+                        <p class="text-secondary small">Nenhum bilhete emitido (aguarda confirmação).</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush mb-3">
+                            @foreach (var ticket in d.Tickets)
+                            {
+                                <li class="list-group-item px-0 small">
+                                    <strong>Bilhete:</strong> @(ticket.Number ?? ticket.Id.ToString())
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <h3 class="h4">Lugares reservados (@d.Seats.Count)</h3>
+                    @if (d.Seats.Count == 0)
+                    {
+                        <p class="text-secondary small">Sem lugares associados.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var seat in d.Seats)
+                            {
+                                <li class="list-group-item px-0 d-flex justify-content-between small">
+                                    <span>Lugar ID: @seat.AircraftSeatId</span>
+                                    <span class="badge @(seat.Active ? "bg-green-lt text-green" : "bg-secondary-lt text-secondary")">
+                                        @(seat.Active ? "Ativo" : "Libertado")
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title mb-0">Lista de espera (Waitlist)</h2>
+    </div>
+    <div class="card-body">
+        <p class="text-secondary small">
+            Regista a intenção do passageiro para um voo sem atribuir automaticamente um lugar nem criar uma reserva paralela.
+        </p>
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-5">
+                <form method="get" class="mb-3">
+                    <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                    <input type="hidden" name="BookingsPage" value="@Model.BookingsPage" />
+                    <input type="hidden" name="SelectedBookingId" value="@Model.SelectedBookingId" />
+                    <input type="hidden" name="WaitlistFlightId" value="@Model.WaitlistFlightId" />
+                    <label class="form-label" for="PassengerSearch">Procurar passageiro (nome ou documento)</label>
+                    <div class="input-group">
+                        <input class="form-control" id="PassengerSearch" name="PassengerSearch"
+                               value="@Model.PassengerSearch" placeholder="Ex.: SIM-000001 ou nome" />
+                        <button class="btn btn-outline-secondary" type="submit">Procurar</button>
+                    </div>
+                </form>
+
+                @if (Model.CanManageBookings)
+                {
+                    <form method="post" asp-page-handler="AddWaitlist" class="row g-3">
+                        <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                        <input type="hidden" name="BookingsPage" value="@Model.BookingsPage" />
+                        <input type="hidden" name="SelectedBookingId" value="@Model.SelectedBookingId" />
+                        <input type="hidden" name="PassengerSearch" value="@Model.PassengerSearch" />
+
+                        <div class="col-12">
+                            <label class="form-label" for="WaitlistPassengerId">Passageiro</label>
+                            <select class="form-select" id="WaitlistPassengerId" name="WaitlistPassengerId" required>
+                                <option value="">Selecione um passageiro...</option>
+                                @foreach (var p in Model.MatchedPassengers)
+                                {
+                                    <option value="@p.Id" selected="@(Model.WaitlistPassengerId == p.Id)">
+                                        @p.Name · @p.DocumentNumber (Prioridade @p.Priority)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label" for="WaitlistFlightId">Voo</label>
+                            <select class="form-select" id="WaitlistFlightId" name="WaitlistFlightId" required>
+                                <option value="">Selecione um voo...</option>
+                                @foreach (var f in Model.Flights.Where(fl => BookingPermissions.IsFlightReservable(fl.Status)))
+                                {
+                                    <option value="@f.Id" selected="@(Model.WaitlistFlightId == f.Id)">
+                                        @Model.FormatFlightLabel(f.Id)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label" for="WaitlistPriority">Prioridade (0–9)</label>
+                            <input class="form-control" type="number" id="WaitlistPriority" name="WaitlistPriority"
+                                   min="0" max="9" value="@Model.WaitlistPriority" />
+                        </div>
+
+                        <div class="col-6 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" type="submit">Registar na lista de espera</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-warning small" role="alert">
+                        Perfil apenas de consulta: o registo na lista de espera requer permissões de escrita em Reservas.
+                    </div>
+                }
+            </div>
+
+            <div class="col-12 col-lg-7">
+                <div class="table-responsive">
+                    <table class="table table-vcenter">
+                        <thead>
+                            <tr>
+                                <th>Passageiro</th>
+                                <th>Voo</th>
+                                <th>Prioridade</th>
+                                <th class="text-end">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.WaitlistEntries.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-secondary text-center py-3">
+                                        A lista de espera está vazia.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var entry in Model.WaitlistEntries)
+                                {
+                                    <tr>
+                                        <td>@Model.FormatPassengerLabel(entry.PassengerId)</td>
+                                        <td>@Model.FormatFlightLabel(entry.FlightId)</td>
+                                        <td><span class="badge bg-blue-lt text-blue">Prioridade @entry.Priority</span></td>
+                                        <td class="text-end">
+                                            @if (Model.CanManageBookings)
+                                            {
+                                                <form method="post" asp-page-handler="RemoveWaitlist" class="d-inline">
+                                                    <input type="hidden" name="waitlistId" value="@entry.Id" />
+                                                    <input type="hidden" name="version" value="@entry.Version" />
+                                                    <button class="btn btn-sm btn-outline-danger" type="submit">Remover</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-secondary small">Apenas consulta</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
