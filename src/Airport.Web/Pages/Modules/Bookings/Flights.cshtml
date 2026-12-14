@@ -1,0 +1,220 @@
+@page "/bookings/flights"
+@using Airport.Web.Bookings
+@model Airport.Web.Pages.Modules.Bookings.FlightsModel
+@{
+    ViewData["Title"] = "Reservas · Pesquisa de Voos Diretos";
+    ViewData["BookingsTab"] = "search";
+    var result = Model.SearchResult;
+}
+
+<div class="page-header mb-3">
+    <h1 class="page-title">Reservas e bilhética</h1>
+    <p class="text-secondary mt-1 mb-0">Pesquisa de voos diretos com horários, duração e tarifas de referência (RES-01).</p>
+</div>
+
+<partial name="_BookingsNav" />
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h2 class="card-title">Pesquisar voos diretos (RES-01)</h2>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-12 col-md-3">
+                <label class="form-label" for="OriginId">Origem</label>
+                <select class="form-select" id="OriginId" name="OriginId">
+                    <option value="">Todas as origens</option>
+                    @if (result is not null)
+                    {
+                        foreach (var airport in result.Airports)
+                        {
+                            <option value="@airport.Id" selected="@(Model.OriginId == airport.Id)">
+                                @airport.Code · @airport.City (@airport.Name)
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 col-md-3">
+                <label class="form-label" for="DestinationId">Destino</label>
+                <select class="form-select" id="DestinationId" name="DestinationId">
+                    <option value="">Todos os destinos</option>
+                    @if (result is not null)
+                    {
+                        foreach (var airport in result.Airports)
+                        {
+                            <option value="@airport.Id" selected="@(Model.DestinationId == airport.Id)">
+                                @airport.Code · @airport.City (@airport.Name)
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="DepartureDate">Data (opcional)</label>
+                <input class="form-control" type="date" id="DepartureDate" name="DepartureDate"
+                       value="@(Model.DepartureDate?.ToString("yyyy-MM-dd"))" />
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="Cabin">Cabina</label>
+                <select class="form-select" id="Cabin" name="Cabin">
+                    <option value="">Todas</option>
+                    <option value="Economy" selected="@(string.Equals(Model.Cabin, "Economy", StringComparison.OrdinalIgnoreCase))">Economy</option>
+                    <option value="Business" selected="@(string.Equals(Model.Cabin, "Business", StringComparison.OrdinalIgnoreCase))">Business</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2">
+                <label class="form-label" for="SortBy">Ordenar por</label>
+                <select class="form-select" id="SortBy" name="SortBy">
+                    <option value="departure" selected="@(Model.SortBy == "departure")">Hora de partida</option>
+                    <option value="price" selected="@(Model.SortBy == "price")">Preço mais baixo</option>
+                    <option value="duration" selected="@(Model.SortBy == "duration")">Menor duração</option>
+                </select>
+            </div>
+
+            <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <label class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="IncludeNonReservable" value="true"
+                           checked="@Model.IncludeNonReservable" />
+                    <span class="form-check-label">Mostrar também voos cancelados ou encerrados (apenas consulta)</span>
+                </label>
+
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-secondary" asp-page="/Modules/Bookings/Flights">Limpar filtros</a>
+                    <button class="btn btn-primary" type="submit">Pesquisar voos</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (result is not null && !result.IsSuccess)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>Erro ao consultar voos:</strong> @result.ErrorMessage
+    </div>
+}
+else if (result is not null)
+{
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 text-secondary small">
+        <span>
+            Encontrados <strong>@result.Options.Count</strong> voo(s) direto(s)
+            (consultados @result.TotalFlightsFetched voos na API).
+        </span>
+        @if (result.HiddenNonReservableCount > 0 && !Model.IncludeNonReservable)
+        {
+            <span>@result.HiddenNonReservableCount voo(s) cancelado(s) ou encerrado(s) ocultado(s) por não serem reserváveis.</span>
+        }
+    </div>
+
+    @if (result.Options.Count == 0)
+    {
+        <div class="alert alert-info" role="alert">
+            Não existem voos diretos disponíveis para os critérios selecionados.
+            @if (Model.DepartureDate.HasValue)
+            {
+                <span>Experimente limpar a data para consultar todas as partidas disponíveis na simulação.</span>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card mb-4">
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th>Voo</th>
+                            <th>Rota</th>
+                            <th>Partida / Chegada</th>
+                            <th>Duração</th>
+                            <th>Estado</th>
+                            <th>Tarifas e preço de referência</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var option in result.Options)
+                        {
+                            var f = option.Flight;
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">@f.Number</div>
+                                    <div class="text-secondary small">
+                                        @(option.Airline is not null ? $"{option.Airline.Code} · {option.Airline.Name}" : f.AirlineId.ToString())
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-medium">
+                                        @(option.Origin?.Code ?? "???") → @(option.Destination?.Code ?? "???")
+                                    </div>
+                                    <div class="text-secondary small">
+                                        @(option.Origin?.City ?? "") → @(option.Destination?.City ?? "")
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="small">
+                                        <strong>Partida:</strong> @BookingPermissions.FormatLocalAndUtc(f.DepartureUtc)
+                                    </div>
+                                    <div class="small text-secondary">
+                                        <strong>Chegada:</strong> @BookingPermissions.FormatLocalAndUtc(f.ArrivalUtc)
+                                    </div>
+                                    @if (f.DelayMinutes > 0)
+                                    {
+                                        <div class="small text-warning">Atraso indicado: +@f.DelayMinutes min</div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="fw-medium">@BookingPermissions.FormatDuration(f.DepartureUtc, f.ArrivalUtc)</span>
+                                </td>
+                                <td>
+                                    <span class="badge @BookingPermissions.FlightStatusBadgeClass(f.Status)">
+                                        @BookingPermissions.TranslateFlightStatus(f.Status)
+                                    </span>
+                                    <div class="small mt-1 @(option.IsReservable ? "text-success" : "text-danger")">
+                                        @(option.IsReservable ? "Reservável" : "Não reservável")
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">@BookingPermissions.FormatCents(option.ReferencePriceCents)</div>
+                                    @if (option.Fares.Count > 0)
+                                    {
+                                        <div class="text-secondary small">
+                                            @string.Join(" · ", option.Fares.Select(fare => $"{fare.Cabin}: {BookingPermissions.FormatEuroShort(fare.PriceCents)}"))
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-secondary small">Tarifa base: @BookingPermissions.FormatEuroShort(f.BaseFareCents)</div>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (option.IsReservable && Model.CanManageBookings)
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           asp-page="/Modules/Bookings/Manage"
+                                           asp-route-WaitlistFlightId="@f.Id">
+                                            Lista de espera
+                                        </a>
+                                    }
+                                    else if (!option.IsReservable)
+                                    {
+                                        <span class="text-secondary small">Encerrado / cancelado</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary small">Apenas consulta</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}

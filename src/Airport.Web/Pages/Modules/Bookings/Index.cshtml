@@ -1,4 +1,76 @@
 @page "/bookings"
-@{ ViewData["Title"] = "Reservas"; }
-<h1 class="page-title mb-4">Reservas</h1>
-<div class="card"><div class="card-body text-secondary">Por implementar.</div></div>
+@model Airport.Web.Pages.Modules.Bookings.IndexModel
+@{
+    ViewData["Title"] = "Reservas";
+    ViewData["BookingsTab"] = "overview";
+}
+
+<div class="page-header mb-3">
+    <h1 class="page-title">Reservas e bilhética</h1>
+    <p class="text-secondary mt-1 mb-0">Selecione a área operacional do módulo de Reservas (G3).</p>
+</div>
+
+<partial name="_BookingsNav" />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <div class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h2 class="card-title mb-0">Pesquisar voos diretos (RES-01)</h2>
+                    <span class="badge bg-green-lt text-green">Disponível</span>
+                </div>
+                <p class="text-secondary flex-fill">
+                    Consultar voos disponíveis por origem, destino e data, com horários (local e UTC), duração, estado e tarifas de referência.
+                </p>
+                <div>
+                    <a class="btn btn-primary" asp-page="/Modules/Bookings/Flights">Abrir pesquisa de voos</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6">
+        <div class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h2 class="card-title mb-0">Gerir reservas e lista de espera (RES-05)</h2>
+                    <span class="badge bg-green-lt text-green">Disponível</span>
+                </div>
+                <p class="text-secondary flex-fill">
+                    Acompanhar reservas, confirmar compra com emissão de bilhetes, cancelar reservas libertando lugares e registar passageiros em lista de espera.
+                </p>
+                <div>
+                    <a class="btn btn-primary" asp-page="/Modules/Bookings/Manage">Abrir gestão de reservas</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h3 class="card-title">Viagens com escalas (RES-02)</h3>
+                <div class="text-secondary">Por implementar.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h3 class="card-title">Mapa de lugares (RES-03)</h3>
+                <div class="text-secondary">Por implementar.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h3 class="card-title">Nova reserva temporária (RES-04)</h3>
+                <div class="text-secondary">Por implementar.</div>
+            </div>
+        </div>
+    </div>
+</div>
