@@ -1,4 +1,6 @@
 using Airport.Web.Authentication;
+using Airport.Web.Maintenance;
+using Airport.Web.Pages.Modules.Maintenance;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 
@@ -38,6 +40,7 @@ builder.Services.AddHttpClient("AirportApi", client =>
 });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ApiLoginService>();
+builder.Services.AddScoped<MaintenanceApiService>();
 builder.Services.AddScoped<Airport.Web.Bookings.BookingApiClient>();
 builder.Services.AddScoped<Airport.Web.Bookings.FlightSearchService>();
 
