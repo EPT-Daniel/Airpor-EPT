@@ -12,6 +12,11 @@
 	<a class="btn btn-outline-secondary" asp-page="./Index">Atualizar dados</a>
 </div>
 
+<nav class="nav nav-tabs mb-4" aria-label="Vistas de manutenção">
+	<a class="nav-link active" asp-page="./Index" aria-current="page">Frota e intervenções</a>
+	<a class="nav-link" asp-page="./Sensors">Séries de sensores</a>
+</nav>
+
 @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
 {
 	<div class="alert alert-danger" role="alert">

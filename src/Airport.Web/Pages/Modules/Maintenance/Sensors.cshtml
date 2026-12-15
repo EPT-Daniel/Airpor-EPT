@@ -1,0 +1,180 @@
+@page "/maintenance/sensors"
+@model Airport.Web.Pages.Modules.Maintenance.SensorsModel
+@{
+	ViewData["Title"] = "Séries de sensores";
+}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+	<div>
+		<h1 class="page-title mb-1">Séries de sensores</h1>
+		<p class="text-secondary mb-0">Leituras históricas por dispositivo e grandeza</p>
+	</div>
+	<a class="btn btn-outline-secondary" asp-page="./Sensors" asp-route-deviceId="@Model.SelectedDevice?.Id"
+	   asp-route-sensorTypeId="@Model.SelectedSensorType?.Id" asp-route-from="@Model.FromInput" asp-route-to="@Model.ToInput" asp-route-page="@Model.PageNumber">Atualizar</a>
+</div>
+
+<nav class="nav nav-tabs mb-4" aria-label="Vistas de manutenção">
+	<a class="nav-link" asp-page="./Index">Frota e intervenções</a>
+	<a class="nav-link active" asp-page="./Sensors" aria-current="page">Séries de sensores</a>
+</nav>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+	<div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+else
+{
+	@if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
+	{
+		<div class="alert alert-info" role="status">@Model.ValidationMessage</div>
+	}
+
+	@if (Model.Devices.Count > 0)
+	{
+		<form method="get" asp-page="./Sensors" class="row g-3 align-items-end mb-4">
+			<div class="col-12 col-md-4">
+				<label for="deviceId" class="form-label">Dispositivo</label>
+				<select id="deviceId" name="deviceId" class="form-select">
+					@foreach (var device in Model.Devices)
+					{
+						<option value="@device.Id" selected="@(device.Id == Model.SelectedDevice?.Id)">@device.Name</option>
+					}
+				</select>
+			</div>
+			<div class="col-12 col-md-3">
+				<label for="sensorTypeId" class="form-label">Sensor / grandeza</label>
+				<select id="sensorTypeId" name="sensorTypeId" class="form-select">
+					@foreach (var sensorType in Model.SensorTypes)
+					{
+						<option value="@sensorType.Id" selected="@(sensorType.Id == Model.SelectedSensorType?.Id)">@sensorType.Code (@sensorType.Unit)</option>
+					}
+				</select>
+			</div>
+			<div class="col-6 col-md-2">
+				<label for="from" class="form-label">De (UTC)</label>
+				<input id="from" name="from" type="datetime-local" step="60" value="@Model.FromInput" class="form-control" required />
+			</div>
+			<div class="col-6 col-md-2">
+				<label for="to" class="form-label">Até (UTC)</label>
+				<input id="to" name="to" type="datetime-local" step="60" value="@Model.ToInput" class="form-control" required />
+			</div>
+			<div class="col-12 col-md-1 d-grid">
+				<button class="btn btn-primary" type="submit">Aplicar</button>
+			</div>
+		</form>
+
+		<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+			<div class="h3 mb-0">@Model.SelectedDevice?.Name</div>
+			<span class="badge @(Model.IsOnline == true ? "bg-green-lt" : Model.IsOnline == false ? "bg-red-lt" : "bg-secondary-lt")">@Model.OnlineDescription</span>
+			@if (Model.SelectedDevice?.AircraftId is not null)
+			{
+				<span class="text-secondary">Aeronave: @Model.AircraftName(Model.SelectedDevice.AircraftId)</span>
+			}
+			@if (Model.SelectedDevice?.LocationId is not null)
+			{
+				<span class="text-secondary">Localização: @Model.SelectedDevice.LocationId</span>
+			}
+			@if (Model.LastSeenAt is not null)
+			{
+				<span class="text-secondary">Última receção: @Model.FormatUtc(Model.LastSeenAt.Value)</span>
+			}
+		</div>
+
+		@if (Model.SelectedSensorType is not null)
+		{
+			<section class="sensor-series mb-4" aria-labelledby="series-title">
+				<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+					<div>
+						<div class="subheader">Série selecionada</div>
+						<h2 id="series-title" class="h2 mb-1">@Model.SelectedSensorType.Code</h2>
+						<div class="text-secondary">Unidade: @Model.SelectedSensorType.Unit · Período: @Model.FormatUtc(Model.FromUtc) – @Model.FormatUtc(Model.ToUtc)</div>
+						<div class="small text-secondary mt-1">O gráfico usa @Model.AnalysisSampleCount amostra(s) desta página com unidade compatível.</div>
+					</div>
+					<div class="text-secondary">@Model.Total amostra(s) · página @Model.PageNumber de @Model.PageCount</div>
+				</div>
+
+				@if (Model.HasUnitMismatch)
+				{
+					<div class="alert alert-warning" role="alert">Há leituras cuja unidade não coincide com o tipo de sensor. Essas amostras ficam na tabela, mas não entram no gráfico.</div>
+				}
+
+				@if (Model.Readings.Count == 0)
+				{
+					<div class="alert alert-info" role="status">Não há leituras deste sensor para o dispositivo e período selecionados. Nenhum valor foi estimado.</div>
+				}
+				else
+				{
+					<div class="sensor-chart mb-3">
+						@if (Model.ChartPoints.Length > 0)
+						{
+							<svg viewBox="0 0 800 220" role="img" aria-label="Gráfico de @Model.SelectedSensorType.Code em @Model.SelectedSensorType.Unit">
+								<line x1="12" y1="12" x2="788" y2="12" class="sensor-chart-grid" />
+								<line x1="12" y1="110" x2="788" y2="110" class="sensor-chart-grid" />
+								<line x1="12" y1="208" x2="788" y2="208" class="sensor-chart-grid" />
+								<polyline points="@Model.ChartPoints" class="sensor-chart-line" />
+								@if (Model.Readings.Count == 1)
+								{
+									<circle cx="400" cy="110" r="5" class="sensor-chart-point" />
+								}
+							</svg>
+							<div class="d-flex justify-content-between small text-secondary">
+								<span>@Model.FormatUtc(Model.Readings.Min(item => item.SourceTimestamp))</span>
+								<span>@Model.FormatUtc(Model.Readings.Max(item => item.SourceTimestamp))</span>
+							</div>
+							<div class="d-flex gap-3 small text-secondary mt-2">
+								<span>Mínimo: @(Model.MinimumValue is null ? "—" : Model.FormatValue(Model.MinimumValue.Value)) @Model.SelectedSensorType.Unit</span>
+								<span>Máximo: @(Model.MaximumValue is null ? "—" : Model.FormatValue(Model.MaximumValue.Value)) @Model.SelectedSensorType.Unit</span>
+							</div>
+						}
+					</div>
+
+					<div class="table-responsive">
+						<table class="table table-vcenter">
+							<thead><tr><th>Valor</th><th>Sequência</th><th>Origem do sensor</th><th>Recebido pela API</th><th>Receção</th></tr></thead>
+							<tbody>
+								@foreach (var reading in Model.Readings.OrderByDescending(item => item.SourceTimestamp))
+								{
+									<tr>
+										<td class="fw-semibold">@Model.FormatValue(reading.Value) @(string.IsNullOrWhiteSpace(reading.Unit) ? Model.SelectedSensorType.Unit : reading.Unit)</td>
+										<td>@reading.Sequence</td>
+										<td>@Model.FormatUtc(reading.SourceTimestamp)</td>
+										<td>@Model.FormatUtc(reading.CreatedAt)</td>
+										<td>
+											@if (Model.IsRepeatedReception(reading))
+											{
+												<span class="badge bg-orange-lt">Receção repetida</span>
+											}
+											else
+											{
+												<span class="badge bg-green-lt">Amostra única</span>
+											}
+										</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				}
+
+				@if (Model.DuplicateCount > 0)
+				{
+					<p class="text-secondary small">As receções repetidas são mostradas como recebidas; não são apagadas nem combinadas com outras amostras.</p>
+				}
+
+				<div class="d-flex justify-content-between align-items-center mt-3">
+					<a class="btn btn-outline-secondary @(Model.PageNumber <= 1 ? "disabled" : "")"
+					   asp-page="./Sensors" asp-route-deviceId="@Model.SelectedDevice?.Id" asp-route-sensorTypeId="@Model.SelectedSensorType.Id"
+					   asp-route-from="@Model.FromInput" asp-route-to="@Model.ToInput" asp-route-page="@(Model.PageNumber - 1)">Página anterior</a>
+					<span class="text-secondary">@Model.Readings.Count nesta página</span>
+					<a class="btn btn-outline-secondary @(Model.PageNumber >= Model.PageCount ? "disabled" : "")"
+					   asp-page="./Sensors" asp-route-deviceId="@Model.SelectedDevice?.Id" asp-route-sensorTypeId="@Model.SelectedSensorType.Id"
+					   asp-route-from="@Model.FromInput" asp-route-to="@Model.ToInput" asp-route-page="@(Model.PageNumber + 1)">Página seguinte</a>
+				</div>
+			</section>
+		}
+	}
+	else
+	{
+		<div class="alert alert-info" role="status">Não há dispositivos IoT registados.</div>
+	}
+}

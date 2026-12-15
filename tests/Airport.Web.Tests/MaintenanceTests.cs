@@ -67,6 +67,47 @@ public sealed class MaintenanceTests
         Assert.DoesNotContain(Token, html);
     }
 
+    [Fact]
+    public async Task Sensor_series_uses_selected_device_sensor_period_and_pagination()
+    {
+        using var factory = new Application();
+        using var client = factory.Client();
+        await SignIn(client);
+
+        using var response = await client.GetAsync(
+            "/maintenance/sensors?deviceId=device-1&sensorTypeId=sensor-temperature&from=2026-12-14T10%3A00&to=2026-12-14T12%3A00&page=2");
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Séries de sensores", html);
+        Assert.Contains("temperature", html);
+        Assert.Contains("Aeronave: CS-AAA", html);
+        Assert.Contains("51 amostra(s)", html);
+        Assert.DoesNotContain("Não há leituras", html);
+        Assert.Contains(factory.RequestedPaths, path => path.Contains("/readings?", StringComparison.Ordinal) && path.Contains("page=2", StringComparison.Ordinal));
+        Assert.Contains("22,5", html);
+        Assert.Contains("2026-12-14T10", factory.RequestedPaths.Single(path => path.Contains("/readings?", StringComparison.Ordinal)));
+        Assert.Contains("pageSize=50", factory.RequestedPaths.Single(path => path.Contains("/readings?", StringComparison.Ordinal)));
+        Assert.All(factory.ApiRequests.Where(request => request.Path != "/api/v1/auth/login"),
+            request => Assert.Equal($"Bearer {Token}", request.Authorization));
+    }
+
+    [Fact]
+    public async Task Offline_device_with_empty_series_shows_no_fabricated_readings()
+    {
+        using var factory = new Application(emptySensorSeries: true);
+        using var client = factory.Client();
+        await SignIn(client);
+
+        using var response = await client.GetAsync("/maintenance/sensors?deviceId=device-1&sensorTypeId=sensor-temperature");
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Offline", html);
+        Assert.Contains("Não há leituras", html);
+        Assert.DoesNotContain("22,5", html);
+    }
+
     private static async Task SignIn(HttpClient client)
     {
         var loginPage = await client.GetStringAsync("/login");
@@ -83,7 +124,7 @@ public sealed class MaintenanceTests
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
 
-    private sealed class Application(HttpStatusCode resourceStatus = HttpStatusCode.OK) : WebApplicationFactory<Program>
+    private sealed class Application(HttpStatusCode resourceStatus = HttpStatusCode.OK, bool emptySensorSeries = false) : WebApplicationFactory<Program>
     {
         private readonly ConcurrentBag<(string Path, string? Authorization)> _apiRequests = [];
 
@@ -94,7 +135,7 @@ public sealed class MaintenanceTests
         {
             builder.UseEnvironment("Development");
             builder.ConfigureServices(services => services.AddHttpClient("AirportApi")
-                .ConfigurePrimaryHttpMessageHandler(() => new Handler(this, resourceStatus)));
+                .ConfigurePrimaryHttpMessageHandler(() => new Handler(this, resourceStatus, emptySensorSeries)));
         }
 
         public HttpClient Client() => CreateClient(new WebApplicationFactoryClientOptions
@@ -104,7 +145,7 @@ public sealed class MaintenanceTests
             BaseAddress = new Uri("http://localhost:5180")
         });
 
-        private sealed class Handler(Application application, HttpStatusCode resourceStatus) : HttpMessageHandler
+        private sealed class Handler(Application application, HttpStatusCode resourceStatus, bool emptySensorSeries) : HttpMessageHandler
         {
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
@@ -128,6 +169,36 @@ public sealed class MaintenanceTests
 
                 if (resourceStatus != HttpStatusCode.OK)
                     return Task.FromResult(new HttpResponseMessage(resourceStatus));
+
+                if (path == "/api/v1/iot/devices")
+                    return Task.FromResult(Page(new[]
+                    {
+                        new { id = "device-1", name = "Sensor bancada", aircraftId = (string?)"aircraft-1", locationId = (string?)null, enabled = true, lastSeenAt = (string?)"2026-12-14T11:30:00Z", intervalSeconds = 10 }
+                    }));
+                if (path == "/api/v1/sensor-types")
+                    return Task.FromResult(Page(new[]
+                    {
+                        new { id = "sensor-temperature", code = "temperature", unit = "C", enabled = true },
+                        new { id = "sensor-humidity", code = "humidity", unit = "%", enabled = true }
+                    }));
+                if (path == "/api/v1/iot/devices/device-1/status")
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = JsonContent.Create(new { online = false })
+                    });
+                if (path == "/api/v1/iot/devices/device-1/readings")
+                {
+                    var query = request.RequestUri?.Query ?? "";
+                    Assert.Contains("filter=sensorTypeId", query);
+                    Assert.Contains("value=sensor-temperature", query);
+                    var sensorPageNumber = query.Contains("page=2", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+                    if (emptySensorSeries)
+                        return Task.FromResult(Page(Array.Empty<object>()));
+                    var sample = sensorPageNumber == 1
+                        ? new { id = "reading-1", deviceId = "device-1", sensorTypeId = "sensor-temperature", sequence = 40L, sourceTimestamp = "2026-12-14T10:30:00Z", createdAt = "2026-12-14T10:30:02Z", value = 21.5, unit = "C", duplicate = false }
+                        : new { id = "reading-2", deviceId = "device-1", sensorTypeId = "sensor-temperature", sequence = 41L, sourceTimestamp = "2026-12-14T11:00:00Z", createdAt = "2026-12-14T11:00:03Z", value = 22.5, unit = "C", duplicate = true };
+                    return Task.FromResult(Page(new[] { sample }, total: 51, pageNumber: sensorPageNumber));
+                }
 
                 var pageNumber = request.RequestUri?.Query.Contains("page=2", StringComparison.OrdinalIgnoreCase) == true ? 2 : 1;
                 var content = path switch
