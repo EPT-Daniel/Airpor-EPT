@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-PT" data-bs-navbar-position="vertical">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Airport EPT</title>
+    <link rel="stylesheet" href="~/lib/tabler/tabler.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="page">
+    <aside class="navbar navbar-vertical navbar-expand-lg" data-bs-theme="dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" asp-page="/Index">AIRPORT EPT</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Abrir menu"><span class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="sidebar-menu">
+                <ul class="navbar-nav pt-lg-3">
+                    <li class="nav-item @(Context.Request.Path == "/" ? "active" : "")"><a class="nav-link" asp-page="/Index"><span class="nav-link-icon"><partial name="_ModuleIcon" model='@("M3 10l9-7 9 7v11h-7v-7h-4v7H3z")' /></span><span class="nav-link-title">Início</span></a></li>
+                    @foreach (var module in AppModules.All)
+                    {
+                        <li class="nav-item @(Context.Request.Path.StartsWithSegments(module.Route) ? "active" : "")">
+                            <a class="nav-link" asp-page="@module.Page"><span class="nav-link-icon"><partial name="_ModuleIcon" model="module.Icon" /></span><span class="nav-link-title">@module.Title</span></a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </aside>
+    <header class="navbar navbar-expand-md d-none d-lg-flex">
+        <div class="container-xl">
+            <span class="navbar-brand">Airport EPT</span>
+            <div class="navbar-nav flex-row align-items-center gap-3 ms-auto">
+                <span>@User.Identity?.Name</span>
+                <form method="post" asp-page="/Account/Logout"><button class="btn btn-outline-secondary" type="submit">Terminar sessão</button></form>
+            </div>
+        </div>
+    </header>
+    <div class="page-wrapper">
+        <main class="page-body"><div class="container-xl">@RenderBody()</div></main>
+        <div class="container-xl d-lg-none pb-3"><form method="post" asp-page="/Account/Logout"><button class="btn btn-outline-secondary" type="submit">Terminar sessão</button></form></div>
+    </div>
+</div>
+<script src="~/lib/tabler/tabler.min.js" asp-append-version="true" defer></script>
+</body>
+</html>

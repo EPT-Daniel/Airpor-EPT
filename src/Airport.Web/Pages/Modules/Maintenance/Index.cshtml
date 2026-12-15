@@ -1,0 +1,202 @@
+@page "/maintenance"
+@model Airport.Web.Pages.Modules.Maintenance.IndexModel
+@{
+	ViewData["Title"] = "Manutenção";
+}
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+	<div>
+		<h1 class="page-title mb-1">Manutenção</h1>
+		<p class="text-secondary mb-0">Frota, avarias e intervenções</p>
+	</div>
+	<a class="btn btn-outline-secondary" asp-page="./Index">Atualizar dados</a>
+</div>
+
+<nav class="nav nav-tabs mb-4" aria-label="Vistas de manutenção">
+	<a class="nav-link active" asp-page="./Index" aria-current="page">Frota e intervenções</a>
+	<a class="nav-link" asp-page="./Sensors">Séries de sensores</a>
+</nav>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+	<div class="alert alert-danger" role="alert">
+		<div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+			<span>@Model.ErrorMessage</span>
+			<a asp-page="./Index" class="btn btn-outline-danger">Tentar novamente</a>
+		</div>
+	</div>
+}
+else if (Model.SelectedAircraft is null)
+{
+	<div class="alert alert-info" role="status">Não foram encontradas aeronaves.</div>
+}
+else
+{
+	<div class="row row-cards mb-4">
+		<div class="col-sm-6 col-xl-4">
+			<div class="card card-sm"><div class="card-body">
+				<div class="subheader">Aeronaves na frota</div>
+				<div class="h1 mb-0">@Model.Aircraft.Count</div>
+			</div></div>
+		</div>
+		<div class="col-sm-6 col-xl-4">
+			<div class="card card-sm"><div class="card-body">
+				<div class="subheader">Avarias em aberto</div>
+				<div class="h1 mb-0">@Model.OpenFaultCount</div>
+			</div></div>
+		</div>
+		<div class="col-sm-6 col-xl-4">
+			<div class="card card-sm"><div class="card-body">
+				<div class="subheader">Intervenções planeadas</div>
+				<div class="h1 mb-0">@Model.PendingRecordCount</div>
+			</div></div>
+		</div>
+	</div>
+
+	<div class="row g-4">
+		<div class="col-lg-5 col-xl-4">
+			<form method="get" asp-page="./Index" class="mb-3">
+				<label for="aircraft-search" class="form-label">Pesquisar frota</label>
+				<div class="input-group">
+					<input id="aircraft-search" name="Search" value="@Model.Search" class="form-control" placeholder="Matrícula, modelo ou companhia" />
+					<button class="btn btn-primary" type="submit">Pesquisar</button>
+				</div>
+			</form>
+
+			<div class="list-group">
+				@foreach (var aircraft in Model.FilteredAircraft)
+				{
+					var isSelected = aircraft.Id == Model.SelectedAircraft.Id;
+					var faultCount = Model.OpenFaultsFor(aircraft.Id);
+					var plannedCount = Model.PendingRecordsFor(aircraft.Id);
+					<a asp-page="./Index" asp-route-aircraftId="@aircraft.Id" asp-route-search="@Model.Search"
+					   class="list-group-item list-group-item-action @(isSelected ? "active" : "")">
+						<div class="d-flex justify-content-between align-items-start gap-2">
+							<span class="fw-semibold">@aircraft.Registration</span>
+							<span class="badge @(aircraft.Available ? "bg-green-lt" : "bg-secondary-lt")">
+								@(aircraft.Available ? "Disponível" : "Indisponível")
+							</span>
+						</div>
+						<div class="small @(isSelected ? "text-white-50" : "text-secondary")">
+							@Model.ModelName(aircraft.ModelId) · @Model.AirlineName(aircraft.AirlineId)
+						</div>
+						@if (faultCount > 0 || plannedCount > 0)
+						{
+							<div class="d-flex flex-wrap gap-2 mt-2">
+								@if (faultCount > 0)
+								{
+									<span class="badge @(isSelected ? "bg-white text-danger" : "bg-red-lt")">@faultCount avaria(s)</span>
+								}
+								@if (plannedCount > 0)
+								{
+									<span class="badge @(isSelected ? "bg-white text-primary" : "bg-azure-lt")">@plannedCount intervenção(ões)</span>
+								}
+							</div>
+						}
+					</a>
+				}
+			</div>
+			@if (Model.FilteredAircraft.Count == 0)
+			{
+				<div class="text-secondary py-3">Não há aeronaves que correspondam à pesquisa.</div>
+			}
+		</div>
+
+		<div class="col-lg-7 col-xl-8">
+			<section aria-labelledby="aircraft-heading">
+				<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+					<div>
+						<div class="text-secondary">Aeronave</div>
+						<h2 id="aircraft-heading" class="h2 mb-1">@Model.SelectedAircraft.Registration</h2>
+						<div class="text-secondary">@Model.ModelName(Model.SelectedAircraft.ModelId) · @Model.AirlineName(Model.SelectedAircraft.AirlineId)</div>
+					</div>
+					<span class="badge fs-3 @(Model.SelectedAircraft.Available ? "bg-green-lt" : "bg-secondary-lt")">
+						@(Model.SelectedAircraft.Available ? "Disponibilidade confirmada" : "Indisponível")
+					</span>
+				</div>
+
+				<div class="card mb-4">
+					<div class="card-header"><h3 class="card-title">Avarias</h3></div>
+					@if (Model.SelectedFaults.Count == 0)
+					{
+						<div class="card-body text-secondary">Não existem avarias registadas para esta aeronave.</div>
+					}
+					else
+					{
+						<div class="list-group list-group-flush">
+							@foreach (var fault in Model.SelectedFaults)
+							{
+								<div class="list-group-item">
+									<div class="d-flex flex-wrap justify-content-between gap-2">
+										<span>@fault.Description</span>
+										<span class="badge @(fault.Resolved ? "bg-green-lt" : "bg-red-lt")">
+											@(fault.Resolved ? "Resolvida" : "Em aberto")
+										</span>
+									</div>
+									<div class="small text-secondary mt-1">Registada @Model.FormatUtc(fault.CreatedAt)</div>
+								</div>
+							}
+						</div>
+					}
+				</div>
+
+				<div class="card mb-4">
+					<div class="card-header"><h3 class="card-title">Intervenções planeadas e pendentes</h3></div>
+					@if (Model.PendingRecords.Count == 0 && Model.PendingTasks.Count == 0)
+					{
+						<div class="card-body text-secondary">Não existem intervenções pendentes.</div>
+					}
+					else
+					{
+						<div class="list-group list-group-flush">
+							@foreach (var record in Model.PendingRecords)
+							{
+								<div class="list-group-item">
+									<div class="d-flex flex-wrap justify-content-between gap-2">
+										<span class="fw-medium">@record.Description</span>
+										<span class="badge bg-azure-lt">Planeada</span>
+									</div>
+									<div class="small text-secondary mt-1">Prevista para @Model.FormatUtc(record.PlannedAt)</div>
+								</div>
+							}
+							@foreach (var task in Model.PendingTasks)
+							{
+								<div class="list-group-item">
+									<div class="fw-medium">@task.Description</div>
+									<div class="small text-secondary mt-1">Tarefa · @Model.RecordDescription(task.MaintenanceRecordId)</div>
+								</div>
+							}
+						</div>
+					}
+				</div>
+
+				<div class="card">
+					<div class="card-header"><h3 class="card-title">Histórico concluído</h3></div>
+					@if (Model.CompletedRecords.Count == 0 && Model.CompletedTasks.Count == 0)
+					{
+						<div class="card-body text-secondary">Ainda não existe histórico de manutenção concluído.</div>
+					}
+					else
+					{
+						<div class="list-group list-group-flush">
+							@foreach (var record in Model.CompletedRecords)
+							{
+								<div class="list-group-item">
+									<div class="fw-medium">@record.Description</div>
+									<div class="small text-secondary mt-1">Concluída @Model.FormatUtc(record.CompletedAt)</div>
+								</div>
+							}
+							@foreach (var task in Model.CompletedTasks)
+							{
+								<div class="list-group-item">
+									<div class="fw-medium">@task.Description</div>
+									<div class="small text-secondary mt-1">Tarefa · @Model.RecordDescription(task.MaintenanceRecordId)</div>
+								</div>
+							}
+						</div>
+					}
+				</div>
+			</section>
+		</div>
+	</div>
+}
